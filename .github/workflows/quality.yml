@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "arena/**"]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Typecheck and production build
+    name: Typecheck, unit tests, and production build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,10 +26,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npm run typecheck
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Audit production and development dependencies
+        run: npm audit --audit-level=high
       - name: Build production assets
         run: npm run build
       - name: Verify built entry point

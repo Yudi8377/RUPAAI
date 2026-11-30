@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "RUPAAI — Hair Studio",
+  "name": "RUPAAI — Pratinjau Rambut",
   "short_name": "RUPAAI",
   "description": "Pratinjau warna rambut dan referensi gaya langsung di perangkat Anda.",
   "lang": "id-ID",
@@ -12,6 +12,9 @@
   "theme_color": "#11110f",
   "categories": ["beauty", "lifestyle", "utilities"],
   "icons": [
+    { "src": "/icons/rupaai-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/rupaai-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/rupaai-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/icons/rupaai-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/icons/rupaai-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/icons/rupaai-maskable.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }

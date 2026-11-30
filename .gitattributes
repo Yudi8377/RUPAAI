@@ -1,0 +1,2 @@
+# Preserve Windows batch wrappers as CRLF in worktrees while storing normalized text in Git.
+*.bat text eol=crlf

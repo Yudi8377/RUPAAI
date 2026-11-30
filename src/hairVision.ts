@@ -1,17 +1,22 @@
 import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
+import { calculateHairMaskAlphaByte } from './hairMaskMath';
 
+const MEDIAPIPE_VERSION = '0.10.35';
 const WASM_ROOTS = [
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm',
-  'https://unpkg.com/@mediapipe/tasks-vision@0.10.22/wasm',
+  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`,
+  `https://unpkg.com/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`,
 ] as const;
 const HAIR_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite';
 const MODEL_DOWNLOAD_TIMEOUT_MS = 25_000;
-const MASK_LOW = 0.22;
-const MASK_HIGH = 0.72;
-const MAX_OVERLAY_ALPHA = 0.84;
-const TEMPORAL_BLEND = 0.58;
 
 export type HairVisionStatus = 'loading' | 'ready' | 'error';
+export type HairSegmenterMode = 'VIDEO' | 'IMAGE';
+export type HairPhotoMask = {
+  width: number;
+  height: number;
+  categories: Uint8Array;
+  confidences?: Float32Array;
+};
 
 type MaskBuffer = {
   canvas: HTMLCanvasElement;
@@ -44,7 +49,7 @@ async function downloadHairModel(): Promise<Uint8Array> {
   }
 }
 
-export async function createHairSegmenter(): Promise<ImageSegmenter> {
+export async function createHairSegmenter(mode: HairSegmenterMode = 'VIDEO'): Promise<ImageSegmenter> {
   let modelBuffer: Uint8Array;
   try {
     modelBuffer = await downloadHairModel();
@@ -59,7 +64,7 @@ export async function createHairSegmenter(): Promise<ImageSegmenter> {
       const vision = await FilesetResolver.forVisionTasks(wasmRoot);
       const options = {
         baseOptions: { modelAssetBuffer: modelBuffer },
-        runningMode: 'VIDEO' as const,
+        runningMode: mode,
         outputCategoryMask: true,
         // Confidence values give much softer and more accurate edges than a hard class mask.
         outputConfidenceMasks: true,
@@ -98,11 +103,6 @@ function getMaskBuffer(outputCanvas: HTMLCanvasElement, width: number, height: n
   return buffer;
 }
 
-function smoothstep(edge0: number, edge1: number, value: number): number {
-  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
-
 /**
  * Recolors only the hair region. Confidence-based edge feathering and temporal
  * smoothing reduce jagged edges/flicker; CSS mix-blend-mode:color retains the
@@ -134,16 +134,14 @@ export function renderHairColor(
     for (let i = 0; i < categories.length; i++) {
       const offset = i * 4;
       // Confidence masks are preferred; category masks keep older runtimes compatible.
-      const confidence = confidences?.[i];
-      const target = confidence === undefined
-        ? (categories[i] === 1 ? MAX_OVERLAY_ALPHA : 0)
-        : smoothstep(MASK_LOW, MASK_HIGH, confidence) * MAX_OVERLAY_ALPHA;
-      const previous = pixels[offset + 3] / 255;
-      const alpha = previous === 0 && target > 0 ? target : previous * (1 - TEMPORAL_BLEND) + target * TEMPORAL_BLEND;
       pixels[offset] = 255;
       pixels[offset + 1] = 255;
       pixels[offset + 2] = 255;
-      pixels[offset + 3] = Math.round(alpha * 255);
+      pixels[offset + 3] = calculateHairMaskAlphaByte(
+        pixels[offset + 3] / 255,
+        categories[i],
+        confidences?.[i],
+      );
     }
     buffer.context.putImageData(buffer.pixels, 0, 0);
 
@@ -166,6 +164,65 @@ export function renderHairColor(
   } finally {
     result.close();
   }
+}
+
+export function segmentHairPhoto(segmenter: ImageSegmenter, image: HTMLCanvasElement): HairPhotoMask {
+  const result = segmenter.segment(image);
+  try {
+    const mask = result.categoryMask;
+    if (!mask) throw new Error('Model tidak menghasilkan mask rambut untuk foto ini.');
+    const confidenceMask = result.confidenceMasks?.[1];
+    return {
+      width: mask.width,
+      height: mask.height,
+      categories: mask.getAsUint8Array().slice(),
+      confidences: confidenceMask?.getAsFloat32Array().slice(),
+    };
+  } finally {
+    result.close();
+  }
+}
+
+/**
+ * Paint a saved hair mask onto a local still image. Inference is kept separate
+ * from recoloring so users can try several shades without rerunning the model.
+ */
+export function renderHairPhotoColor(
+  mask: HairPhotoMask,
+  image: HTMLCanvasElement,
+  canvas: HTMLCanvasElement,
+  color: string,
+): void {
+  if (!image.width || !image.height || !mask.width || !mask.height) return;
+  if (mask.categories.length !== mask.width * mask.height) return;
+
+  const buffer = getMaskBuffer(canvas, mask.width, mask.height);
+  if (!buffer) return;
+  const pixels = buffer.pixels.data;
+  for (let i = 0; i < mask.categories.length; i++) {
+    const offset = i * 4;
+    pixels[offset] = 255;
+    pixels[offset + 1] = 255;
+    pixels[offset + 2] = 255;
+    pixels[offset + 3] = calculateHairMaskAlphaByte(0, mask.categories[i], mask.confidences?.[i]);
+  }
+  buffer.context.putImageData(buffer.pixels, 0, 0);
+  buffer.context.globalCompositeOperation = 'source-in';
+  buffer.context.fillStyle = color;
+  buffer.context.fillRect(0, 0, mask.width, mask.height);
+  buffer.context.globalCompositeOperation = 'source-over';
+
+  if (canvas.width !== image.width || canvas.height !== image.height) {
+    canvas.width = image.width;
+    canvas.height = image.height;
+  }
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'color';
+  context.drawImage(buffer.canvas, 0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'source-over';
 }
 
 export function clearHairOverlay(canvas: HTMLCanvasElement | null): void {

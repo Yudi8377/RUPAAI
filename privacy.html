@@ -17,18 +17,22 @@
 <body><main>
   <a class="brand" href="/">RUPAAI</a>
   <h1>Kebijakan Privasi</h1>
-  <p class="intro">Informasi tentang data yang diproses ketika Anda menggunakan pratinjau gaya rambut RUPAAI.</p>
-  <p><strong>Terakhir diperbarui: 19 Oktober 2026</strong></p>
-  <div class="note"><strong>Ringkasnya:</strong> fitur kamera dan pewarnaan rambut saat ini memproses gambar di browser pada perangkat Anda. Fitur ini tidak mengunggah frame kamera ke server RUPAAI. Jangan gunakan layanan ini untuk memasukkan informasi pribadi orang lain tanpa izin mereka.</div>
+  <p class="intro">Informasi tentang pratinjau visual, modul layanan salon, dan konsultasi agen AI RUPAAI.</p>
+  <p><strong>Terakhir diperbarui: 29 November 2026</strong></p>
+  <div class="note"><strong>Ringkasnya:</strong> foto/video diproses lokal dan tidak dikirim ke agen AI. Jika Anda mencentang persetujuan dan provider telah dikonfigurasi, pilihan layanan serta teks tujuan konsultasi dikirim ke backend RUPAAI lalu ke provider AI; jangan masukkan data sensitif. Model visual diunduh dari penyedia pihak ketiga dan permintaan unduhan dapat mengungkapkan data teknis jaringan. Jangan gunakan foto orang lain tanpa izin yang diperlukan.</div>
   <h2>1. Data yang diproses</h2>
   <ul>
     <li><strong>Video kamera:</strong> hanya diakses setelah Anda menekan tombol untuk mengaktifkan kamera dan menyetujui izin browser. Frame diproses di perangkat untuk membuat pratinjau warna rambut.</li>
-    <li><strong>Gambar yang disimpan:</strong> tombol “Simpan frame” membuat file PNG melalui browser dan memulai unduhan ke perangkat Anda. RUPAAI tidak menerima salinan file tersebut melalui fitur ini.</li>
-    <li><strong>Pilihan tampilan:</strong> pilihan warna, referensi potongan, dan favorit hanya berada dalam sesi halaman saat ini; fitur prototipe ini tidak menyimpan riwayat akun.</li>
-    <li><strong>Data server:</strong> situs dapat menerima data teknis standar yang diperlukan oleh penyedia hosting untuk mengirimkan halaman. RUPAAI saat ini tidak menyediakan akun pengguna atau penyimpanan foto berbasis server.</li>
+    <li><strong>Foto lokal:</strong> jika Anda memilih foto JPG, PNG, atau WebP (maksimal 10 MB), browser mengecilkan sisi terpanjang hingga 1.280 piksel lalu memprosesnya di perangkat. File gambar tidak dikirim ke server RUPAAI dan URL objek lokal dilepas saat foto dihapus atau halaman ditutup.</li>
+    <li><strong>PNG yang disimpan:</strong> tombol “Simpan frame” atau “Simpan foto” membuat file PNG melalui browser dan memulai unduhan ke perangkat Anda. RUPAAI tidak menerima salinan file tersebut melalui fitur ini.</li>
+    <li><strong>Pilihan modul:</strong> pilihan layanan, mode simulasi, dan tujuan konsultasi diproses di halaman. Tujuan konsultasi hanya dikirim setelah Anda mencentang persetujuan eksplisit dan hanya jika endpoint AI telah dikonfigurasi.</li>
+    <li><strong>Data server:</strong> situs dapat menerima data teknis standar yang diperlukan penyedia hosting. Saat endpoint konsultasi diaktifkan di produksi, Upstash Redis menyimpan penghitung per menit dan kunci HMAC alamat IP selama sekitar satu menit, serta penghitung global hingga batas hari UTC untuk membatasi penggunaan; aplikasi tidak menyimpan alamat IP mentah dalam kunci tersebut. RUPAAI tidak menyimpan foto, akun, atau riwayat salon dalam prototipe ini. Teks konsultasi dapat diproses provider sesuai kebijakan retensi mereka.</li>
   </ul>
   <h2>2. Model AI dan layanan pihak ketiga</h2>
-  <p>Untuk menjalankan segmentasi rambut, browser mengunduh kode runtime dan model AI dari CDN publik seperti jsDelivr atau unpkg serta penyimpanan model Google MediaPipe. Permintaan tersebut dapat mengungkapkan informasi teknis jaringan kepada penyedia terkait sesuai kebijakan mereka. Jika model gagal dimuat, pratinjau kamera dapat tetap aktif tanpa efek segmentasi rambut.</p>
+  <p>Untuk segmentasi rambut dan overlay makeup/alis, browser dapat mengunduh runtime dari CDN publik seperti jsDelivr atau unpkg serta model terpisah dari penyimpanan Google MediaPipe. Inference kamera/foto berlangsung lokal; foto dan frame tidak ikut dalam permintaan model. Beberapa modul dapat menampilkan overlay live eksperimental bila izin kamera dan model tersedia. Portrait demo memakai landmark contoh dan tidak menunjukkan hasil analisis pengguna.</p>
+  <p>Jika Anda meminta saran agen setelah mencentang persetujuan, backend mengirim ID layanan, layanan yang dipilih, mode simulasi, dan teks tujuan (maksimal 600 karakter) ke endpoint OpenAI-compatible yang dikonfigurasi pada server. Default endpoint kode adalah OpenAI API; provider aktual, retensi, dan syarat pemrosesan harus diverifikasi operator sebelum mengaktifkan fitur. Foto, frame, nama file, dan pixel media tidak dikirim ke endpoint agen. Tanpa environment variables server-side, agen mengembalikan status belum dikonfigurasi.</p>
+  <p>Model rambut/wajah dapat gagal dimuat atau gagal mendeteksi area; gunakan preview sebagai referensi saja. Kegagalan model tidak mengunggah foto Anda.</p>
+  <p>Font DM Sans dan Playfair Display dihosting bersama situs RUPAAI, sehingga pemuatannya tidak memerlukan permintaan font terpisah ke Google Fonts.</p>
   <h2>3. Izin kamera dan kontrol Anda</h2>
   <p>Anda dapat menolak izin kamera, mematikan kamera melalui kontrol di halaman, atau mencabut izin dari pengaturan browser. Menutup atau menyegarkan halaman akan mengakhiri sesi kamera. Jika Anda tidak ingin menggunakan kamera, jangan aktifkan fitur tersebut.</p>
   <h2>4. Anak-anak dan foto orang lain</h2>
@@ -37,5 +41,5 @@
   <p>Kami berupaya menjaga pengalaman ini sederhana dan memproses pratinjau secara lokal, tetapi tidak ada sistem yang dapat dijamin bebas risiko. Jangan mengandalkan prototipe ini untuk data yang sangat sensitif. Kebijakan ini dapat diperbarui saat fitur dan cara pemrosesan data berubah.</p>
   <h2>6. Kontak</h2>
   <p>RUPAAI belum menampilkan kanal dukungan pelanggan terverifikasi pada prototipe ini. Jangan mengirimkan data sensitif melalui kanal yang belum dikonfirmasi sebagai kanal resmi.</p>
-  <footer><a href="/">Kembali ke RUPAAI</a> · <a href="/terms.html">Ketentuan Penggunaan</a><p>Dokumen ini menjelaskan perilaku prototipe saat ini dan bukan pengganti peninjauan hukum sebelum peluncuran komersial.</p></footer>
+  <footer><a href="/">Kembali ke RUPAAI</a> · <a href="/terms.html">Ketentuan Penggunaan</a> · <a href="/licenses.html">Lisensi pihak ketiga</a><p>Dokumen ini menjelaskan perilaku prototipe saat ini dan bukan pengganti peninjauan hukum sebelum peluncuran komersial.</p></footer>
 </main></body></html>

@@ -5,19 +5,23 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'android/**'
       - 'src/**'
       - 'public/**'
       - 'index.html'
       - 'package.json'
+      - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
   push:
-    branches: [main]
+    branches: [main, "arena/**"]
     paths:
+      - 'android/**'
       - 'src/**'
       - 'public/**'
       - 'index.html'
       - 'package.json'
+      - 'package-lock.json'
       - 'capacitor.config.ts'
       - '.github/workflows/android-apk.yml'
 
@@ -37,6 +41,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -48,28 +53,18 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Build web app
         run: npm run build
-      - name: Generate Android native project
-        run: npx cap add android
-      - name: Declare native camera capability
+      - name: Verify native camera permission
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          manifest = Path('android/app/src/main/AndroidManifest.xml')
-          content = manifest.read_text()
-          marker = '    <application'
-          permissions = '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera.any" android:required="false" />\n'
-          if 'android.permission.CAMERA' not in content:
-              content = content.replace(marker, permissions + marker, 1)
-          manifest.write_text(content)
-          PY
+          grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.hardware.camera.any' android/app/src/main/AndroidManifest.xml
       - name: Sync web assets to Android
         run: npx cap sync android
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew --no-daemon assembleDebug
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:

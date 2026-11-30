@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: "RUPAAI"
-description: "Camera-first hair discovery and luxury salon visualization for everyday devices."
+description: "Simulator-first salon modules with routed specialist agents; only hair color and experimental face overlays have local visual previews."
 colors:
   primary: "#11110F"
   background: "#181815"
@@ -12,7 +12,7 @@ colors:
   border: "rgba(240,232,213,0.13)"
 typography:
   sans:
-    fontFamily: "'DM Sans', sans-serif"
+    fontFamily: "'DM Sans Variable', 'DM Sans', sans-serif"
   mono:
     fontFamily: "ui-monospace, monospace"
 rounded:
@@ -36,11 +36,11 @@ components:
 A contemporary independent hair atelier: editorial portraiture, dark salon interiors, warm metallic details, and calm, deliberate controls. The design should feel considered and premium without implying that a mock preview is a photorealistic AI result.
 
 ### Product context and register
-- **Audience and primary job:** Consumers exploring hairstyles and hair colors, and salons offering higher-touch consultations.
-- **Target market(s) and evidence:** Affordable consumer access and salon/business workflows are the intended product direction.
-- **Locale(s) and language policy:** Indonesian interface copy with common English hair-fashion terms where they are natural product vocabulary.
-- **Usage scene:** Laptop or desktop webcam first, responsive mobile browsing, optional USB camera.
-- **Register:** Consumer discovery plus professional salon entry point.
+- **Current job:** A user can open any of 14 service-specific modules, use live/capture/photo modes, try local hair-color or face overlays where supported, and request a consented text consultation from the matching specialist-agent profile.
+- **Paid audience, target market, and evidence:** Not confirmed by the product owner; no market-validation evidence is recorded here.
+- **Locale(s) and language policy:** Indonesian interface copy with common English hair-fashion terms where natural.
+- **Usage scene:** Responsive desktop and mobile browser; each service offers live camera, selfie capture, or local photo, all user initiated. Local JPG/PNG/WebP photos are limited to 10 MB and resized client-side. Consultation text reaches the configured AI provider only after explicit consent; images stay local.
+- **Register:** Consumer-facing prototype; specialist modules help prepare a consultation but do not replace salon assessment, booking, or a licensed professional.
 - **Memorable signature:** Warm champagne-gold accents on charcoal with editorial serif headlines.
 - **Restraint:** Camera controls, privacy information, and product limitations must remain obvious.
 - **Anti-references:** Neon cyberpunk, generic purple AI gradients, excessive glass effects, and fake AI progress states.
@@ -53,7 +53,7 @@ Charcoal surfaces support low-distraction camera viewing. Champagne gold marks s
 DM Sans handles controls and explanatory copy. Playfair Display supplies editorial display headings. Georgia/system fallbacks keep the page usable if remote fonts fail.
 
 ## Layout
-The responsive experience starts with a camera-led hero and two-column simulator on wide screens, collapsing to one column on small screens. Camera preview keeps a stable frame; no mandatory camera or depth hardware beyond a supported webcam.
+The landing page links to 14 shareable specialist modules; each has a three-mode camera/photo panel and category-specific consultation form, collapsing to one column on small screens. Camera access remains opt-in and there is a standalone-tab retry for embedded permission failures. Hair-color and face overlays are local experiments; all other visual capabilities must remain labeled as references unless a validated model is integrated.
 
 ## Elevation & Depth
 Use subtle borders and restrained shadow. The live preview is the visual focus; do not add glass blur that reduces clarity.
@@ -62,16 +62,18 @@ Use subtle borders and restrained shadow. The live preview is the visual focus; 
 Mostly squared editorial surfaces with small radii; circular camera and swatch indicators are semantic.
 
 ## Components
-Buttons expose focus-visible states. Tabs expose aria-selected. Hair and color choices use button semantics and selected state. The camera status and errors are announced in text. The studio dialog uses dialog semantics and an explicit close action.
+Buttons and module links expose focus-visible states; camera modes use pressed state and a group label. Service modules identify their specialist and safety scope. Camera/model status, consent, and failures are announced in text. Consultation forms disclose that only consented text may be sent; media is local. Installation guidance uses dialog semantics, keyboard focus management, and an explicit close action.
 
 ## Motion
 Short transitions are used only for hover feedback. Reduced-motion preferences disable transitions and smooth scrolling.
 
 ## Content and data visualization
-Copy distinguishes camera preview, catalog selection, and future AI visualization. No photorealistic try-on or AI generation claim is made until the model and renderer are integrated.
+Copy distinguishes local hair-color segmentation, makeup/brow overlays, text-agent consultation, sample landmarks, and reference-only services. Never describe a module as a certified/international standard, diagnosis, booking menu, or photorealistic haircut/nail/body replacement unless that capability is proven.
 
 ## Do's and Don'ts
 - **Do:** Ask permission only after a user action.
-- **Do:** Keep the initial camera stream in-browser and stop tracks when camera is disabled or the page unmounts.
-- **Don't:** Upload camera frames silently.
+- **Do:** Keep camera frames and selected photo pixels in-browser; clearly disclose external runtime/model and AI text-provider requests.
+- **Do:** Send consultation text only after explicit user consent; never include image/frame payloads in the text-agent request.
+- **Do:** Stop camera tracks when camera is disabled or the page unmounts, and release photo object URLs when the user clears the selection.
+- **Don't:** Upload camera frames or selected photos silently.
 - **Don't:** label catalog selection as finished AI hair rendering.

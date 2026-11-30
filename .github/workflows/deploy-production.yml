@@ -13,6 +13,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  report-missing-vercel-config:
+    name: Deployment config missing (not deployed)
+    runs-on: ubuntu-latest
+    if: ${{ vars.VERCEL_ORG_ID == '' || vars.VERCEL_PROJECT_ID == '' }}
+    steps:
+      - name: Explain why production was not deployed
+        run: |
+          echo "::warning::Production deployment skipped. Configure VERCEL_ORG_ID and VERCEL_PROJECT_ID repository variables, plus the VERCEL_TOKEN secret."
+          {
+            echo "## Production deployment not run"
+            echo "The deployment job is gated until repository variables VERCEL_ORG_ID and VERCEL_PROJECT_ID are set."
+            echo "Add those variables and the VERCEL_TOKEN secret, then rerun this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Build and deploy to Vercel production
     runs-on: ubuntu-latest
@@ -35,14 +49,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install application dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Verify type safety
         run: npm run typecheck
       - name: Build application
         run: npm run build
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+      - name: Install pinned Vercel CLI
+        run: npm install --global vercel@68.0.0
       - name: Pull production project settings
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build Vercel production output

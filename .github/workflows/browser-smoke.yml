@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, "arena/**"]
   workflow_dispatch:
 
 permissions:
@@ -26,13 +26,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install application dependencies
-        run: npm install --no-audit --no-fund
-      - name: Install Playwright test runner
-        run: npm install --no-save --no-package-lock @playwright/test
+          cache: npm
+      - name: Install application and test dependencies
+        run: npm ci --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Build production assets
         run: npm run build
       - name: Run browser smoke tests
-        run: npx playwright test
+        run: npm run test:e2e
