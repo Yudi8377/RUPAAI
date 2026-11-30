@@ -14,7 +14,7 @@ This roadmap separates features present in the repository from launch requiremen
 
 ## Owner-confirmed direction — implementation not yet present
 
-The owner confirmed a bilingual Indonesian/English direction for both personal users and salons, with a higher-feature salon tier and a directory aimed at Indonesia and eventually international markets. Exact plan entitlements, launch jurisdictions, pricing, directory data source/licensing, verification operations, and legal operator/support details remain undecided. No salon data, account tiers, bookings, or payments are implemented today.
+The owner confirmed a Bahasa Indonesia + English direction for both personal users and salons, with a higher-feature salon tier and a directory aimed at Indonesia and eventually international markets. The current interface and specialist responses are primarily Indonesian; English localization and user-selectable response language are not implemented. Exact plan entitlements, launch jurisdictions, pricing, directory data source/licensing, verification operations, and legal operator/support details remain undecided. No salon data, account tiers, bookings, or payments are implemented today.
 
 Recommended sequence: launch a transparently limited Indonesia pilot using salons that opt in or a rights-cleared dataset; build personal and salon accounts with verified claims and tenant isolation; add countries, booking, and transactions only after source rights, local requirements, and operating responsibilities are confirmed. Do not scrape or fabricate listings. See [SALON_DIRECTORY_PLAN.md](SALON_DIRECTORY_PLAN.md) for the proposed data model, source controls, and phase gates.
 
@@ -35,7 +35,7 @@ Prioritize evidence and model coverage before expanding claims:
 3. **Privacy and legal review:** update and professionally review notices and terms for the confirmed operator, audiences, markets, salon data, provider subprocessors, and data flows. Existing pages explicitly describe a prototype and are not final commercial terms.
 4. **AI/model and supply-chain review:** verify commercial rights for hair/face models and visual assets; evaluate the LLM provider, data retention, model safety, provider spend budget, abuse protection, and configured shared rate limits. Pin/checksum remote assets where practical and re-run `npm audit`.
 5. **Real-device validation:** test all three camera/photo modes, permission denial/standalone retry, local export, hair/face overlays, diverse appearance/lighting, and low-powered iOS/Android/desktop devices. Automated camera tests remain simulated.
-6. **Production operations:** select and verify the intended production host/domain; deploy a release candidate only after legal/data/provider gates, externally verify assets and HTTPS, and document rollback/monitoring. The Vercel preview project is not connected to the repository and has no deployment yet.
+6. **Production operations:** select and verify the intended production host/domain; deploy a release candidate only after legal/data/provider gates, externally verify assets and HTTPS, and document rollback/monitoring. A protected Vercel staging/preview deployment exists from the active branch, but the project is not configured for automatic repository deployments and there is no production release.
 7. **Distribution:** sign any Android release build; validate native iOS on macOS/Xcode before any store submission. A CI debug APK is QA-only.
 
 ## Deferred / not yet implemented

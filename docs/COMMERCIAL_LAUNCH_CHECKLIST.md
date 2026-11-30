@@ -6,7 +6,7 @@ Dokumen ini adalah daftar gerbang rilis yang harus ditutup dengan bukti. Status 
 
 **Status: prototipe/preview terbatas — bukan simulator potongan fotorealistis atau operasi salon.**
 
-**Arah yang sudah dikonfirmasi pemilik:** pengalaman Bahasa Indonesia + English untuk personal dan salon (fitur salon lebih tinggi), dengan target direktori Indonesia dan akhirnya internasional. Ini belum diimplementasikan sebagai akun/tiers/direktori. Sumber data, hak komersial, verifikasi, harga, wilayah rilis, dan fitur berbayar masih harus diputuskan.
+**Arah yang sudah dikonfirmasi pemilik:** pengalaman Bahasa Indonesia + English untuk personal dan salon (fitur salon lebih tinggi), dengan target direktori Indonesia dan akhirnya internasional. Saat ini UI dan respons agen terutama berbahasa Indonesia; lokalisasi English dan pilihan bahasa respons belum tersedia. Akun/tiers/direktori juga belum diimplementasikan. Sumber data, hak komersial, verifikasi, harga, wilayah rilis, dan fitur berbayar masih harus diputuskan.
 
 Yang sudah ada:
 - Empat belas halaman modul layanan dengan kamera live, capture selfie, dan unggah foto sebagai tiga mode; kamera dimulai hanya setelah tindakan pengguna.
@@ -61,10 +61,10 @@ Batasan yang wajib terlihat pada pemasaran:
 
 ## Deployment Vercel melalui GitHub Actions
 
-Atas persetujuan pemilik, project preview kosong `rupaai-commercial-preview` telah dibuat di Vercel Hobby (project ID `prj_HCjNLOYinxxaHqxCfrr1YfLHU4HJ`). Project itu belum terhubung ke GitHub, belum memiliki environment variables atau deployment, dan belum live; Vercel telah menetapkan domain default `rupaai-commercial-preview.vercel.app`, tetapi belum ada konten yang dapat diakses. Setelah commit di branch aktif dipush, siapkan hanya deployment preview—jangan aktifkan produksi.
+Atas persetujuan pemilik, project Vercel Hobby `rupaai-commercial-preview` telah dibuat (project ID `prj_HCjNLOYinxxaHqxCfrr1YfLHU4HJ`) dan menerima deployment `READY` untuk commit `098eeaeb` dari branch aktif. URL: https://rupaai-commercial-preview-axpea3ts7-hobby-ed84.vercel.app. Deployment dibuat dengan target staging/preview; team deployment protection menunjukkan akses tidak publik, jadi pengguna mungkin perlu login Vercel. Tidak ada konfigurasi AI/Upstash, provider nyata, atau custom domain. Project belum terhubung otomatis ke GitHub, dan deployment tidak sama dengan rilis komersial.
 
 Workflow `.github/workflows/deploy-production.yml` hanya berjalan pada `main` atau manual dan menjalankan `vercel deploy --prod`. Jangan mengisi workflow produksi dengan ID project preview. Jika kelak owner menyetujui project produksi, gunakan project dan scope terpisah, lalu atur `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, dan secret `VERCEL_TOKEN` di GitHub repository settings. Jangan menyimpan token di file, commit, `.env.example`, atau variabel `VITE_*`.
 
 ## Keputusan rilis
 
-RUPAAI boleh dipakai sebagai **preview terbatas untuk menguji recoloring rambut, overlay makeup foto eksperimental, dan referensi layanan umum** setelah URL produksi diverifikasi terhadap commit terbaru. Jangan menjualnya sebagai pemotong rambut fotorealistis, hasil rias tersertifikasi, katalog internasional lengkap, SaaS salon/booking, atau aplikasi mobile release sampai gerbang terkait di atas memiliki bukti uji dan operasional yang nyata.
+RUPAAI boleh dipakai sebagai **preview terbatas untuk menguji recoloring rambut, overlay makeup foto eksperimental, dan referensi layanan umum** setelah URL staging/preview diverifikasi terhadap commit terbaru dan batas aksesnya dipahami. Deployment Vercel saat ini dilindungi akses team, sehingga mungkin perlu login Vercel; bukan preview publik. Jangan menjualnya sebagai pemotong rambut fotorealistis, hasil rias tersertifikasi, katalog internasional lengkap, SaaS salon/booking, atau aplikasi mobile release sampai gerbang terkait di atas memiliki bukti uji dan operasional yang nyata.
