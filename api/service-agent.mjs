@@ -246,7 +246,10 @@ export default async function handler(req, res) {
   const apiKey = process.env.OPENAI_API_KEY;
   const model = process.env.OPENAI_MODEL;
   if (!apiKey || !model) {
-    return send(res, 503, { error: 'Agen AI belum dikonfigurasi. Aktifkan provider dengan secrets server-side sebelum peluncuran.' });
+    return send(res, 503, {
+      code: 'AI_PROVIDER_NOT_CONFIGURED',
+      error: 'Agen AI belum dikonfigurasi. Aktifkan provider dengan secrets server-side sebelum peluncuran.',
+    });
   }
   const apiRoot = providerBaseUrl();
   if (!apiRoot) return send(res, 503, { error: 'Alamat provider AI harus berupa HTTPS yang valid.' });

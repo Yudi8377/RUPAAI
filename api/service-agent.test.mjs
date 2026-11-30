@@ -93,6 +93,7 @@ test('requires server-side model credentials and returns category-specific agent
   delete process.env.OPENAI_MODEL;
   const missing = await invoke(makeRequest({ body: { serviceId: 'nails', offering: 'French tip', goal: '', mode: 'photo', consent: true } }));
   assert.equal(missing.statusCode, 503);
+  assert.equal(missing.body.code, 'AI_PROVIDER_NOT_CONFIGURED');
   assert.match(missing.body.error, /belum dikonfigurasi/i);
 
   process.env.OPENAI_API_KEY = 'unit-test-secret';

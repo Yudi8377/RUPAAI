@@ -1,4 +1,4 @@
-import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
+import type { ImageSegmenter } from '@mediapipe/tasks-vision';
 import { calculateHairMaskAlphaByte } from './hairMaskMath';
 
 const MEDIAPIPE_VERSION = '0.10.35';
@@ -50,13 +50,16 @@ async function downloadHairModel(): Promise<Uint8Array> {
 }
 
 export async function createHairSegmenter(mode: HairSegmenterMode = 'VIDEO'): Promise<ImageSegmenter> {
-  let modelBuffer: Uint8Array;
-  try {
-    modelBuffer = await downloadHairModel();
-  } catch (error) {
+  const modelPromise = downloadHairModel().catch(error => {
     const detail = error instanceof Error ? error.message : 'kesalahan unduhan tidak diketahui';
     throw new Error(`Model AI rambut gagal dimuat: ${detail}`);
-  }
+  });
+  // Keep the comparatively large MediaPipe runtime out of the initial app/menu
+  // bundle; fetch it in parallel with the model only after visual processing starts.
+  const [modelBuffer, { FilesetResolver, ImageSegmenter }] = await Promise.all([
+    modelPromise,
+    import('@mediapipe/tasks-vision'),
+  ]);
 
   const failures: string[] = [];
   for (const wasmRoot of WASM_ROOTS) {

@@ -286,7 +286,7 @@ test('service module supports the three camera/photo modes, local capture, and c
   await expect(page.locator('.service-result-canvas')).toBeVisible();
   await expect(page.locator('.service-vision-status')).toContainText('Foto hanya menjadi referensi konsultasi');
 
-  const consent = page.getByLabel(/Saya setuju teks pilihan layanan/);
+  const consent = page.getByLabel(/Saya setuju pilihan layanan dan teks tujuan/);
   await consent.check();
   await page.getByLabel('Apa yang ingin kamu capai atau tanyakan?').fill('Saya ingin mempertahankan panjang rambut.');
   await expect(consent).not.toBeChecked();
@@ -380,12 +380,16 @@ test('privacy and terms accurately describe local photo processing', async ({ pa
   await expect(page.locator('main')).toContainText('Foto lokal');
   await expect(page.locator('main')).toContainText('10 MB');
   await expect(page.locator('main')).toContainText('1.280 piksel');
+  await expect(page.locator('main')).toContainText('IndexedDB pada origin browser/perangkat ini');
+  await expect(page.locator('main')).toContainText('Tidak ada unggahan atau sinkronisasi otomatis');
   await expect(page.locator('main')).toContainText('Foto, frame, nama file, dan pixel media tidak dikirim ke endpoint agen');
 
   const termsResponse = await page.goto('/terms.html');
   expect(termsResponse?.status()).toBe(200);
   await expect(page.locator('main')).toContainText('foto JPG/PNG/WebP terpilih di browser');
   await expect(page.locator('main')).toContainText('media tidak dikirim ke agen AI');
+  await expect(page.locator('main')).toContainText('IndexedDB browser ini');
+  await expect(page.locator('main')).toContainText('tidak disinkronkan atau dibagikan otomatis');
 });
 
 test('layout remains usable on a narrow mobile viewport', async ({ page }) => {
@@ -449,4 +453,104 @@ test('haircut and color controls update the selected reference without claiming 
   await expect(saveChoice).toHaveAttribute('aria-pressed', 'false');
   await expect(colorsTab).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: 'Pilih warna Chocolate' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('salon category navigation is responsive without loading visual models', async ({ page }) => {
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
+  await page.goto('/#salon-services');
+  const startedAt = await page.evaluate(() => performance.now());
+  await page.getByRole('link', { name: 'Buka modul Potong & styling' }).click();
+  await expect(page.getByRole('heading', { name: 'Potong & styling' })).toBeVisible();
+  const navigationMs = await page.evaluate(start => Math.round(performance.now() - start), startedAt);
+  console.log(`Salon module first-open navigation: ${navigationMs} ms`);
+  expect(navigationMs).toBeLessThan(5_000);
+  expect(requests.some(url => /\/assets\/ServiceModule-[^/]+\.js/.test(url))).toBe(true);
+  expect(requests.some(url => /vision_bundle|face_landmarker\.task|hair_segmenter\.tflite/i.test(url))).toBe(false);
+});
+
+test('service consultation and camera result save locally only after an explicit click', async ({ page, context }) => {
+  await context.grantPermissions(['camera']);
+  await page.route('**/api/service-agent', async route => {
+    const body = route.request().postDataJSON();
+    expect(body.serviceId).toBe('cut-styling');
+    expect(body.consent).toBe(true);
+    expect(body.goal).toBe('Saya ingin mempertahankan panjang rambut.');
+    expect(body).not.toHaveProperty('photo');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      agentName: 'Rupa Hair Stylist',
+      result: { title: 'Brief konsultasi', summary: 'Bawa referensi panjang dan tekstur rambut.', preparation: ['Pilih foto inspirasi'], stylistQuestions: ['Berapa lama styling bertahan?'], safetyNote: 'Konfirmasi langsung dengan stylist.', previewPlan: 'Referensi saja; potongan tidak diganti.' },
+    }) });
+  });
+
+  await page.goto('/?service=cut-styling');
+  await expect(page.getByText('Belum ada catatan tersimpan untuk kategori ini.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Simpan hasil sebagai referensi' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ambil selfie' }).click();
+  await page.getByRole('button', { name: 'Aktifkan kamera depan' }).click();
+  await page.waitForFunction(() => (document.querySelector('.service-live-video')?.videoWidth ?? 0) > 0);
+  await page.getByRole('button', { name: 'Ambil selfie/frame' }).click();
+  await expect(page.locator('.service-result-canvas')).toBeVisible();
+  await expect(page.locator('.service-vision-status')).toContainText('Foto hanya menjadi referensi konsultasi');
+  await page.getByRole('button', { name: 'Simpan hasil sebagai referensi' }).click();
+  await expect(page.locator('.service-reference-message')).toContainText('tersimpan di penyimpanan lokal');
+  await expect(page.locator('.service-reference-card')).toHaveCount(1);
+  await expect(page.locator('.service-reference-media img')).toBeVisible();
+
+  const consent = page.getByLabel(/Saya setuju pilihan layanan dan teks tujuan/);
+  await consent.check();
+  await page.getByLabel('Apa yang ingin kamu capai atau tanyakan?').fill('Saya ingin mempertahankan panjang rambut.');
+  await expect(consent).not.toBeChecked();
+  await consent.check();
+  await page.getByRole('button', { name: 'Minta saran agen' }).click();
+  await expect(page.locator('.service-agent-result')).toContainText('Bawa referensi panjang dan tekstur rambut.');
+  await page.getByRole('button', { name: 'Simpan hasil sebagai referensi' }).click();
+  await expect(page.locator('.service-reference-card')).toHaveCount(2);
+  await expect(page.locator('.service-reference-details').first()).toContainText('Brief konsultasi');
+
+  const reportDownload = page.waitForEvent('download');
+  await page.locator('.service-reference-actions').last().getByRole('button', { name: 'Unduh ringkasan' }).click();
+  expect((await reportDownload).suggestedFilename()).toMatch(/^rupaai-referensi-cut-styling-/);
+
+  await page.reload();
+  await expect(page.locator('.service-reference-card')).toHaveCount(2);
+  await expect(page.locator('.service-reference-media img')).toHaveCount(2);
+  await expect(page.locator('.service-reference-media img').first()).toBeVisible();
+  await expect(page.locator('.service-reference-details')).toContainText('Bawa referensi panjang dan tekstur rambut.');
+  await page.getByRole('button', { name: 'Hapus referensi Precision trim' }).first().click();
+  await expect(page.locator('.service-reference-card')).toHaveCount(1);
+});
+
+test('extensions and wigs shows an honest local checklist when the AI provider is unconfigured', async ({ page }) => {
+  let requestCount = 0;
+  await page.route('**/api/service-agent', async route => {
+    requestCount += 1;
+    const body = route.request().postDataJSON();
+    expect(body.serviceId).toBe('extensions-wigs');
+    expect(body.consent).toBe(true);
+    expect(body).not.toHaveProperty('photo');
+    await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({
+      code: 'AI_PROVIDER_NOT_CONFIGURED',
+      error: 'Agen AI belum dikonfigurasi. Aktifkan provider dengan secrets server-side sebelum peluncuran.',
+    }) });
+  });
+
+  await page.goto('/?service=extensions-wigs');
+  await expect(page.getByRole('heading', { name: 'Ekstensi, wig & hair systems' })).toBeVisible();
+  await page.getByLabel('Apa yang ingin kamu capai atau tanyakan?').fill('Saya ingin volume tambahan yang mudah dirawat.');
+  const consent = page.getByLabel(/Saya setuju pilihan layanan dan teks tujuan/);
+  await consent.check();
+  await page.getByRole('button', { name: 'Minta saran agen' }).click();
+
+  const guidance = page.locator('.service-agent-result');
+  await expect(guidance).toContainText('PANDUAN LOKAL · TANPA AI LIVE');
+  await expect(guidance).toContainText('Checklist umum untuk Tambah panjang');
+  await expect(guidance).toContainText('Tujuan yang Anda tulis tidak dianalisis oleh AI');
+  await expect(guidance).toContainText('teknisi terlatih');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(requestCount).toBe(1);
+
+  await page.getByRole('button', { name: 'Simpan hasil sebagai referensi' }).click();
+  await expect(page.locator('.service-reference-card')).toContainText('Panduan lokal · Rupa Hairpiece Specialist');
+  await expect(page.locator('.service-reference-media img')).toHaveCount(0);
 });

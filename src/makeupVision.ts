@@ -1,4 +1,4 @@
-import { FaceLandmarker, FilesetResolver, type NormalizedLandmark } from '@mediapipe/tasks-vision';
+import type { FaceLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision';
 
 const MEDIAPIPE_VERSION = '0.10.35';
 const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
@@ -125,21 +125,29 @@ export const DEMO_FACE_GEOMETRY: FaceGeometry = {
   noseBridge: [{ x: 0.50, y: 0.31 }, { x: 0.50, y: 0.35 }, { x: 0.50, y: 0.385 }, { x: 0.50, y: 0.40 }],
 };
 
-export async function createFaceLandmarker(runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'): Promise<FaceLandmarker> {
+async function downloadFaceModel(): Promise<Uint8Array> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
-  let modelBuffer: Uint8Array;
   try {
     const response = await fetch(FACE_MODEL, { mode: 'cors', credentials: 'omit', cache: 'force-cache', signal: controller.signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    modelBuffer = new Uint8Array(await response.arrayBuffer());
+    const modelBuffer = new Uint8Array(await response.arrayBuffer());
     if (modelBuffer.byteLength < 100_000) throw new Error('Berkas model wajah tidak lengkap.');
+    return modelBuffer;
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'kesalahan jaringan';
     throw new Error(`Model rias wajah belum dapat dimuat: ${detail}. Foto tetap lokal; coba lagi dengan koneksi stabil.`);
   } finally {
     window.clearTimeout(timeout);
   }
+}
+
+export async function createFaceLandmarker(runningMode: 'IMAGE' | 'VIDEO' = 'IMAGE'): Promise<FaceLandmarker> {
+  // Download the vision runtime only on demand, in parallel with the face model.
+  const [modelBuffer, { FaceLandmarker, FilesetResolver }] = await Promise.all([
+    downloadFaceModel(),
+    import('@mediapipe/tasks-vision'),
+  ]);
 
   const failures: string[] = [];
   for (const wasmRoot of WASM_ROOTS) {

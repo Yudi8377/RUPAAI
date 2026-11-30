@@ -21,7 +21,7 @@
   <p><strong>Terakhir diperbarui: 29 November 2026</strong></p>
   <div class="note"><strong>Status produk:</strong> RUPAAI saat ini merupakan prototipe pratinjau. Halaman ini tidak menawarkan paket berbayar, janji hasil salon, atau layanan akun yang belum tersedia.</div>
   <h2>1. Tujuan layanan</h2>
-  <p>RUPAAI menyediakan preview warna rambut, overlay visual eksperimental, 14 modul konsultasi layanan, dan agen AI spesialis yang baru aktif jika server dikonfigurasi dan pengguna menyetujui pengiriman teks konsultasi. Foto/video diproses lokal; jawaban agen teks bukan diagnosis, sertifikasi, menu salon aktual, prediksi hasil profesional, atau jaminan ketersediaan.</p>
+  <p>RUPAAI menyediakan preview warna rambut, overlay visual eksperimental, dan 14 modul konsultasi. Jawaban AI spesialis hanya aktif jika server dikonfigurasi dan pengguna menyetujui pengiriman teks; jika provider belum tersedia, halaman menunjukkan checklist kategori statis yang bukan jawaban AI. Foto/video diproses lokal; panduan bukan diagnosis, sertifikasi, menu salon aktual, prediksi hasil profesional, atau jaminan ketersediaan.</p>
   <h2>2. Batasan fitur</h2>
   <ul>
     <li>Katalog potongan rambut saat ini merupakan referensi; pilihan tersebut belum mengganti geometri rambut secara fotorealistis.</li>
@@ -30,17 +30,17 @@
     <li>Katalog 14 modul bersifat umum dan non-ekshaustif; tidak mewakili penawaran, harga, durasi, tenaga profesional, atau booking aktual di salon tertentu.</li>
     <li>Hasil warna dan overlay rias dipengaruhi pencahayaan, orientasi, kualitas gambar, perangkat, dan keberhasilan model AI dimuat.</li>
     <li>Pratinjau tidak menjamin hasil akhir setelah layanan potong atau pewarnaan rambut.</li>
-    <li>Fitur akun salon, penyimpanan riwayat, konsultasi manusia, pembayaran, dan dukungan berlangganan belum tersedia dalam prototipe ini.</li>
+    <li>Akun salon, riwayat klien bersama/cloud, konsultasi manusia, pembayaran, dan dukungan berlangganan belum tersedia. Referensi lokal di perangkat adalah pilihan pengguna dan tidak dibagikan ke salon secara otomatis.</li>
   </ul>
   <h2>3. Izin dan tanggung jawab pengguna</h2>
   <p>Anda bertanggung jawab memastikan memiliki izin untuk menampilkan foto atau gambar orang lain dan menggunakan perangkat kamera. Jangan menggunakan layanan untuk melanggar privasi, hukum, atau hak pihak lain.</p>
   <h2>4. Pemrosesan dan penyimpanan</h2>
-  <p>Fitur preview memproses frame kamera dan foto JPG/PNG/WebP terpilih di browser; media tidak dikirim ke agen AI. Foto dibatasi 10 MB dan dikecilkan sisi terpanjang hingga 1.280 piksel. Jika menyetujui konsultasi, teks layanan/tujuan dikirim melalui backend ke provider AI yang dikonfigurasi; jangan masukkan informasi sensitif. PNG disimpan melalui browser ke perangkat. Lihat <a href="/privacy.html">Kebijakan Privasi</a> untuk rinciannya.</p>
+  <p>Fitur preview memproses frame kamera dan foto JPG/PNG/WebP terpilih di browser; media tidak dikirim ke agen AI. Foto dibatasi 10 MB dan dikecilkan sisi terpanjang hingga 1.280 piksel. Jika menyetujui konsultasi, teks layanan/tujuan dikirim ke endpoint backend dan diteruskan ke provider AI hanya bila dikonfigurasi; jika tidak, browser menampilkan checklist lokal statis tanpa analisis AI. Jangan masukkan informasi sensitif. Tombol unduh membuat berkas pada perangkat. Jika Anda menekan “Simpan hasil sebagai referensi”, ringkasan dan gambar (bila ada) disimpan di IndexedDB browser ini, tidak disinkronkan atau dibagikan otomatis, dan dapat Anda hapus. Lihat <a href="/privacy.html">Kebijakan Privasi</a> untuk rinciannya.</p>
   <h2>5. Ketersediaan</h2>
   <p>Fitur dapat berubah, tidak tersedia sementara, atau gagal bekerja karena izin kamera, koneksi jaringan, perangkat, browser, atau layanan pihak ketiga. Anda dapat menghentikan penggunaan kapan saja dengan mematikan kamera atau menutup halaman.</p>
   <h2>6. Tidak ada janji layanan profesional</h2>
   <p>RUPAAI bukan pengganti konsultasi dengan penata rambut atau colorist profesional. Sebelum mengambil keputusan yang mahal atau permanen, diskusikan referensi dan kondisi rambut Anda dengan profesional yang sesuai.</p>
   <h2>7. Pembaruan ketentuan</h2>
-  <p>Ketentuan dapat diperbarui ketika layanan berubah. Sebelum layanan berbayar atau fitur penyimpanan data diluncurkan, ketentuan komersial, harga, kebijakan pembatalan, identitas operator, dan kanal dukungan perlu dipublikasikan secara jelas.</p>
+  <p>Ketentuan dapat diperbarui ketika layanan berubah. Sebelum layanan berbayar atau fitur penyimpanan berbasis akun/cloud atau dibagikan dengan salon diluncurkan, ketentuan komersial, harga, kebijakan pembatalan, identitas operator, dan kanal dukungan perlu dipublikasikan secara jelas.</p>
   <footer><a href="/">Kembali ke RUPAAI</a> · <a href="/privacy.html">Kebijakan Privasi</a> · <a href="/licenses.html">Lisensi pihak ketiga</a><p>Dokumen ini merupakan draf operasional untuk prototipe dan perlu ditinjau secara hukum sebelum layanan komersial diluncurkan.</p></footer>
 </main></body></html>

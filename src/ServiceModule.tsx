@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Camera, CameraOff, Check, CircleHelp, Download, Image, LoaderCircle, RefreshCw, ShieldCheck, Sparkles, Upload, Video, WandSparkles } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bookmark, Camera, CameraOff, Check, CircleHelp, Download, FileText, Image, LoaderCircle, RefreshCw, ShieldCheck, Sparkles, Trash2, Upload, Video, WandSparkles } from 'lucide-react';
 import { clearHairOverlay, createHairSegmenter, renderHairColor, renderHairPhotoColor, segmentHairPhoto, type HairPhotoMask } from './hairVision';
 import { clearMakeupCanvas, createFaceLandmarker, detectFaceGeometry, drawMakeupLayer, type FaceGeometry, type MakeupPalette, type MakeupProduct } from './makeupVision';
 import { requestServiceSpecialist, type SpecialistResult } from './serviceAgentClient';
 import type { SalonAgentModule } from './salonAgents';
+import { clearServiceReferences, deleteServiceReference, listServiceReferences, saveServiceReference, type ServiceReference } from './serviceHistory';
 
 type CameraMode = 'live' | 'capture' | 'photo';
 type VisionStatus = 'idle' | 'loading' | 'ready' | 'reference' | 'no-face' | 'error';
@@ -68,6 +69,55 @@ function sourceCanvasFromImage(image: HTMLImageElement): HTMLCanvasElement {
   return canvas;
 }
 
+function escapeHtml(value: string): string {
+  const replacements: Record<string, string> = {
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  };
+  return value.replace(/[&<>"']/g, character => replacements[character] ?? character);
+}
+
+function listToHtml(items: string[]): string {
+  if (!items.length) return '<p>Tidak ada catatan.</p>';
+  return `<ul>${items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error('Browser tidak dapat menyiapkan gambar untuk penyimpanan lokal.'));
+    }, 'image/jpeg', 0.88);
+  });
+}
+
+function referenceHtml(reference: ServiceReference): string {
+  const result = reference.result;
+  const date = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(reference.createdAt));
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RUPAAI · ${escapeHtml(reference.serviceTitle)}</title><style>body{max-width:760px;margin:48px auto;padding:0 20px;color:#25231f;font:16px/1.7 system-ui,sans-serif}h1,h2{line-height:1.2}h1{font-family:Georgia,serif}small,.muted{color:#70695e}.note{border-left:3px solid #9c855a;padding:12px 16px;background:#f3f0e9}li{margin:.35em 0}</style></head><body><p class="muted">RUPAAI · CATATAN KONSULTASI</p><h1>${escapeHtml(reference.serviceTitle)}</h1><p>${escapeHtml(reference.offering)} · ${escapeHtml(date)}</p><p><strong>Tujuan:</strong> ${escapeHtml(reference.goal || 'Belum ditulis.')}</p>${result ? `<h2>${escapeHtml(result.title)}</h2><p><strong>Sumber panduan:</strong> ${reference.resultSource === 'local-fallback' ? 'Panduan lokal umum (tanpa AI live).' : reference.resultSource === 'provider' ? 'Provider AI.' : 'Tidak tercatat.'}</p><p>${escapeHtml(result.summary)}</p><h3>Persiapan</h3>${listToHtml(result.preparation)}<h3>Pertanyaan untuk penyedia</h3>${listToHtml(result.stylistQuestions)}<p><strong>Rencana visual:</strong> ${escapeHtml(result.previewPlan)}</p><p><strong>Catatan keselamatan:</strong> ${escapeHtml(result.safetyNote)}</p>` : '<p>Belum ada jawaban agen tersimpan.</p>'}<p class="note">Catatan untuk persiapan konsultasi saja. Bukan diagnosis, hasil medis, atau jaminan layanan. Konfirmasikan kebutuhan, keamanan, kualifikasi, harga, dan hasil langsung kepada penyedia.</p><small>Dibuat secara lokal oleh pengguna RUPAAI. Data tidak dikirim atau dibagikan otomatis.</small></body></html>`;
+}
+
+function downloadReferenceSummary(reference: ServiceReference) {
+  const blob = new Blob([referenceHtml(reference)], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `rupaai-referensi-${reference.serviceId}-${reference.createdAt.slice(0, 10)}.html`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+function SavedReferenceMedia({ reference }: { reference: ServiceReference }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!reference.image) return;
+    const objectUrl = URL.createObjectURL(reference.image);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [reference.image]);
+  if (!reference.image || !url) return null;
+  return <div className="service-reference-media"><img src={url} alt={`Gambar referensi tersimpan untuk ${reference.serviceTitle}`} loading="lazy"/><a href={url} download={`rupaai-${reference.serviceId}-${reference.createdAt.slice(0, 10)}.jpg`}><Download size={13}/> Unduh gambar</a></div>;
+}
+
 export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
   const [mode, setMode] = useState<CameraMode>('live');
   const [facingMode, setFacingMode] = useState(module.cameraFacing);
@@ -78,6 +128,7 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
   const [visionError, setVisionError] = useState('');
   const [sourceCanvas, setSourceCanvas] = useState<HTMLCanvasElement | null>(null);
   const [sourceName, setSourceName] = useState('');
+  const [sourceModeAtCapture, setSourceModeAtCapture] = useState<CameraMode | null>(null);
   const [photoStatus, setPhotoStatus] = useState<VisionStatus>('idle');
   const [photoError, setPhotoError] = useState('');
   const [selectedOffering, setSelectedOffering] = useState(module.options[0] ?? module.title);
@@ -87,6 +138,10 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
   const [agentBusy, setAgentBusy] = useState(false);
   const [agentError, setAgentError] = useState('');
   const [agentResult, setAgentResult] = useState<SpecialistResult | null>(null);
+  const [savedReferences, setSavedReferences] = useState<ServiceReference[]>([]);
+  const [referenceSaving, setReferenceSaving] = useState(false);
+  const [referenceError, setReferenceError] = useState('');
+  const [referenceMessage, setReferenceMessage] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const resultCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -113,6 +168,18 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
     document.title = `${module.title} · RUPAAI`;
     return () => { document.title = 'RUPAAI'; };
   }, [module.title]);
+  useEffect(() => {
+    let current = true;
+    void listServiceReferences().then(references => {
+      if (!current) return;
+      setSavedReferences(references);
+      setReferenceError('');
+    }).catch(error => {
+      if (!current) return;
+      setReferenceError(error instanceof Error ? error.message : 'Riwayat lokal belum tersedia.');
+    });
+    return () => { current = false; };
+  }, [module.id]);
   useEffect(() => () => {
     photoRequestIdRef.current += 1;
     streamRef.current?.getTracks().forEach(track => track.stop());
@@ -186,12 +253,13 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
     }
   }
 
-  function setSource(source: HTMLCanvasElement, name: string) {
+  function setSource(source: HTMLCanvasElement, name: string, capturedMode: CameraMode = mode) {
     photoRequestIdRef.current += 1;
     hairMaskCacheRef.current = null;
     faceGeometryCacheRef.current = null;
     setSourceCanvas(source);
     setSourceName(name);
+    setSourceModeAtCapture(capturedMode);
     setPhotoError('');
     setPhotoStatus('idle');
   }
@@ -218,7 +286,7 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
       context.scale(-1, 1);
     }
     context.drawImage(video, 0, 0, width, height);
-    setSource(canvas, `Selfie ${new Date().toLocaleTimeString()}`);
+    setSource(canvas, `Selfie ${new Date().toLocaleTimeString()}`, mode);
     setCameraError('');
   }
 
@@ -244,7 +312,7 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
       URL.revokeObjectURL(url);
       if (requestId !== photoRequestIdRef.current) return;
       try {
-        setSource(sourceCanvasFromImage(image), file.name);
+        setSource(sourceCanvasFromImage(image), file.name, 'photo');
       } catch (error) {
         setPhotoError(error instanceof Error ? error.message : 'Foto tidak dapat diproses.');
         setPhotoStatus('error');
@@ -265,6 +333,7 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
     faceGeometryCacheRef.current = null;
     setSourceCanvas(null);
     setSourceName('');
+    setSourceModeAtCapture(null);
     setPhotoError('');
     setPhotoStatus('idle');
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -300,6 +369,61 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
       setAgentError(error instanceof Error ? error.message : 'Agen spesialis belum dapat dihubungi.');
     } finally {
       setAgentBusy(false);
+    }
+  }
+
+  async function saveCurrentReference() {
+    if (referenceSaving || (!sourceCanvas && !agentResult && !goal.trim())) return;
+    setReferenceSaving(true);
+    setReferenceError('');
+    setReferenceMessage('');
+    try {
+      const output = sourceCanvas ? resultCanvasRef.current : null;
+      const image = output && output.width && output.height ? await canvasToBlob(output) : undefined;
+      const visualStatus: ServiceReference['visualStatus'] = !sourceCanvas ? 'none' : photoStatus === 'ready'
+        ? 'experimental-overlay'
+        : photoStatus === 'reference' ? 'consultation-reference' : 'source-only';
+      const reference = await saveServiceReference({
+        serviceId: module.id,
+        serviceTitle: module.title,
+        offering: selectedOfferingRef.current,
+        goal: goal.trim(),
+        mode: sourceModeAtCapture ?? mode,
+        agentName: agentResult?.agentName,
+        result: agentResult?.result,
+        resultSource: agentResult?.source,
+        visualStatus,
+        image,
+      });
+      setSavedReferences(current => [reference, ...current]);
+      setReferenceMessage('Referensi tersimpan di penyimpanan lokal browser/perangkat ini.');
+    } catch (error) {
+      setReferenceError(error instanceof Error ? error.message : 'Referensi belum dapat disimpan.');
+    } finally {
+      setReferenceSaving(false);
+    }
+  }
+
+  async function removeSavedReference(id: string) {
+    setReferenceError('');
+    try {
+      await deleteServiceReference(id);
+      setSavedReferences(current => current.filter(reference => reference.id !== id));
+      setReferenceMessage('Referensi dihapus dari perangkat ini.');
+    } catch (error) {
+      setReferenceError(error instanceof Error ? error.message : 'Referensi belum dapat dihapus.');
+    }
+  }
+
+  async function removeAllSavedReferences() {
+    if (!window.confirm('Hapus semua referensi RUPAAI yang tersimpan di browser/perangkat ini?')) return;
+    setReferenceError('');
+    try {
+      await clearServiceReferences();
+      setSavedReferences([]);
+      setReferenceMessage('Semua referensi lokal telah dihapus.');
+    } catch (error) {
+      setReferenceError(error instanceof Error ? error.message : 'Referensi belum dapat dihapus.');
     }
   }
 
@@ -464,6 +588,7 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
     if (visionStatus === 'reference') return module.simulationNote;
     return 'Kamera mati sampai Anda menekan tombol mulai.';
   })();
+  const moduleReferences = savedReferences.filter(reference => reference.serviceId === module.id);
 
   return <main className="service-module-page">
     <header className="service-module-topbar">
@@ -500,7 +625,7 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
           <canvas ref={overlayRef} className={`service-live-overlay${cameraOn && visionStatus === 'ready' ? ' is-on' : ''}${facingMode === 'user' ? ' is-mirrored' : ''}`} aria-hidden="true"/>
           {!cameraOn && <div className="service-camera-empty"><div className="service-camera-icon"><Camera size={22}/></div><strong>Kamera belum aktif</strong><p>Gunakan {module.cameraTarget.toLowerCase()} sebagai referensi. Kamera baru diminta setelah Anda menekan tombol.</p><button type="button" className="button button-light" onClick={() => { void startCamera(); }} disabled={cameraStarting}><Video size={16}/>{cameraStarting ? 'Menghubungkan…' : `Aktifkan kamera ${facingMode === 'user' ? 'depan' : 'belakang'}`}</button></div>}
           {cameraOn && <div className="service-camera-chip"><span/> KAMERA AKTIF · {module.cameraTarget.toUpperCase()}</div>}
-          {cameraOn && mode === 'capture' && <button type="button" className="service-capture-button" onClick={captureFrame}><Camera size={17}/> Ambil selfie/frame</button>}
+          {cameraOn && (mode === 'capture' || mode === 'live') && <button type="button" className="service-capture-button" onClick={captureFrame}><Camera size={17}/> Ambil selfie/frame</button>}
           {cameraOn && <button type="button" className="service-stop-camera" onClick={stopCamera}><CameraOff size={15}/> Matikan kamera</button>}
           {module.cameraFacing === 'environment' && <button type="button" className="service-facing-toggle" onClick={chooseFacing}>Ganti ke kamera {facingMode === 'user' ? 'belakang' : 'depan'}</button>}
         </div>}
@@ -539,19 +664,48 @@ export default function ServiceModule({ module, onBack }: ServiceModuleProps) {
         <form className="service-agent-form" onSubmit={event => { void askSpecialist(event); }}>
           <label htmlFor={`service-goal-${module.id}`}>Apa yang ingin kamu capai atau tanyakan?</label>
           <textarea id={`service-goal-${module.id}`} maxLength={600} rows={4} value={goal} onChange={event => { setGoal(event.currentTarget.value); setConsent(false); setAgentError(''); setAgentResult(null); }} placeholder="Contoh: saya ingin warna yang hangat dan mudah dirawat…"/>
-          <label className="service-agent-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.currentTarget.checked)}/><span>Saya setuju teks pilihan layanan dan tujuan saya dikirim ke AI provider bila sudah dikonfigurasi. Foto/video tidak dikirim.</span></label>
+          <label className="service-agent-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.currentTarget.checked)}/><span>Saya setuju pilihan layanan dan teks tujuan dikirim ke endpoint RUPAAI, lalu diteruskan ke AI provider bila tersedia. Foto/video tidak dikirim.</span></label>
           <button type="submit" className="button button-gold service-agent-submit" disabled={!consent || agentBusy}><Sparkles size={15}/>{agentBusy ? 'Agen sedang menyusun…' : 'Minta saran agen'}</button>
         </form>
         {agentError && <p className="service-agent-error" role="alert">{agentError}</p>}
-        {agentResult && <div className="service-agent-result" aria-live="polite">
-          <div className="service-agent-result-head"><Sparkles size={15}/><span><small>JAWABAN SPESIALIS</small><strong>{agentResult.agentName} · {agentResult.result.title}</strong></span></div>
+        {agentResult && <div className={`service-agent-result${agentResult.source === 'local-fallback' ? ' is-local-fallback' : ''}`} aria-live="polite">
+          <div className="service-agent-result-head">{agentResult.source === 'local-fallback' ? <CircleHelp size={15}/> : <Sparkles size={15}/>}<span><small>{agentResult.source === 'local-fallback' ? 'PANDUAN LOKAL · TANPA AI LIVE' : 'JAWABAN SPESIALIS'}</small><strong>{agentResult.agentName} · {agentResult.result.title}</strong></span></div>
           <p>{agentResult.result.summary}</p>
           {agentResult.result.preparation.length > 0 && <div><strong>Persiapan</strong><ul>{agentResult.result.preparation.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
           {agentResult.result.stylistQuestions.length > 0 && <div><strong>Tanyakan kepada penyedia</strong><ul>{agentResult.result.stylistQuestions.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
           <p className="service-agent-preview-plan"><strong>Rencana preview:</strong> {agentResult.result.previewPlan}</p>
           <p className="service-agent-safety">{agentResult.result.safetyNote}</p>
         </div>}
-        <p className="service-agent-privacy"><ShieldCheck size={14}/> Gambar tetap di perangkat. Agen menerima teks tujuan/layanan hanya setelah persetujuan dan setelah provider dikonfigurasi.</p>
+        {(agentResult || sourceCanvas || goal.trim()) && <div className="service-reference-save">
+          <button type="button" className="button button-outline" onClick={() => { void saveCurrentReference(); }} disabled={referenceSaving || agentBusy || Boolean(sourceCanvas && (photoStatus === 'loading' || photoStatus === 'idle'))}>
+            {referenceSaving ? <LoaderCircle size={14} className="service-spinner"/> : <Bookmark size={14}/>}
+            {referenceSaving ? 'Menyimpan lokal…' : 'Simpan hasil sebagai referensi'}
+          </button>
+          <p>Disimpan hanya setelah tombol ini ditekan. Ringkasan konsultasi dan, jika ada, gambar hasil/frame disimpan di browser/perangkat ini—tidak disinkronkan ke salon atau server.</p>
+        </div>}
+        <section className="service-reference-library" aria-labelledby={`service-reference-title-${module.id}`}>
+          <div className="service-reference-library-head">
+            <div><span className="panel-tag">REFERENSI DI PERANGKAT</span><h3 id={`service-reference-title-${module.id}`}>Riwayat layanan ini</h3></div>
+            {savedReferences.length > 0 && <button type="button" className="service-reference-clear" onClick={() => { void removeAllSavedReferences(); }}><Trash2 size={13}/> Hapus semua</button>}
+          </div>
+          <p className="service-reference-privacy">Penyimpanan lokal untuk perencanaan pribadi. Pengguna lain di profil browser yang sama mungkin dapat melihatnya. Untuk membagikan ke salon, unduh ringkasan/gambar lalu bagikan sendiri.</p>
+          {referenceError && <p className="service-reference-error" role="alert">{referenceError}</p>}
+          {referenceMessage && <p className="service-reference-message" role="status">{referenceMessage}</p>}
+          {moduleReferences.length === 0 ? <p className="service-reference-empty">Belum ada catatan tersimpan untuk kategori ini.</p> : <div className="service-reference-list">
+            {moduleReferences.map(reference => <article key={reference.id} className="service-reference-card">
+              <div className="service-reference-card-head"><div><strong>{reference.offering}</strong><time dateTime={reference.createdAt}>{new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(reference.createdAt))}</time></div><button type="button" className="service-reference-delete" aria-label={`Hapus referensi ${reference.offering}`} onClick={() => { void removeSavedReference(reference.id); }}><Trash2 size={14}/></button></div>
+              <p><strong>Tujuan:</strong> {reference.goal || 'Belum ditulis.'}</p>
+              {reference.result ? <details className="service-reference-details"><summary>{reference.resultSource === 'local-fallback' ? 'Panduan lokal · ' : ''}{reference.agentName || 'Agen spesialis'} · {reference.result.title}</summary><p>{reference.result.summary}</p>{reference.result.preparation.length > 0 && <><strong>Persiapan</strong><ul>{reference.result.preparation.map((item, index) => <li key={index}>{item}</li>)}</ul></>}{reference.result.stylistQuestions.length > 0 && <><strong>Pertanyaan untuk penyedia</strong><ul>{reference.result.stylistQuestions.map((item, index) => <li key={index}>{item}</li>)}</ul></>}<p><strong>Rencana visual:</strong> {reference.result.previewPlan}</p><p>{reference.result.safetyNote}</p></details> : <p className="service-reference-visual-note">Belum ada ringkasan agen tersimpan.</p>}
+              {reference.visualStatus === 'experimental-overlay' && <p className="service-reference-visual-note">Gambar memuat overlay eksperimen; bukan hasil salon yang tervalidasi.</p>}
+              {reference.visualStatus === 'consultation-reference' && <p className="service-reference-visual-note">Gambar disimpan sebagai referensi konsultasi saja.</p>}
+              {reference.visualStatus === 'source-only' && <p className="service-reference-visual-note">Model visual belum siap; gambar ini hanya frame/foto sumber.</p>}
+              {reference.visualStatus === 'none' && <p className="service-reference-visual-note">Tidak ada gambar yang disertakan.</p>}
+              <SavedReferenceMedia reference={reference}/>
+              <div className="service-reference-actions"><button type="button" className="button button-dark" onClick={() => downloadReferenceSummary(reference)}><FileText size={13}/> Unduh ringkasan</button></div>
+            </article>)}
+          </div>}
+        </section>
+        <p className="service-agent-privacy"><ShieldCheck size={14}/> Gambar tidak dikirim ke agen. Endpoint RUPAAI menerima teks pilihan/tujuan setelah persetujuan; provider AI hanya menerima teks bila sudah dikonfigurasi.</p>
       </aside>
     </div>
 

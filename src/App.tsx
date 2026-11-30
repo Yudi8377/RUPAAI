@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { clearHairOverlay, createHairSegmenter, renderHairColor, renderHairPhotoColor, segmentHairPhoto, type HairPhotoMask } from './hairVision';
 import { clearMakeupCanvas, createFaceLandmarker, DEMO_FACE_GEOMETRY, detectFaceGeometry, renderMakeupOnPhoto, type FaceGeometry, type MakeupPalette, type MakeupProduct } from './makeupVision';
 import { Aperture, ArrowUpRight, Check, CircleHelp, Download, Heart, Image, Menu, Palette, RefreshCw, Scissors, ShieldCheck, Shuffle, Sparkles, Trash2, Video, VideoOff, WandSparkles, X } from 'lucide-react';
-import ServiceModule from './ServiceModule';
 import { getSalonAgentModule, salonAgentModules } from './salonAgents';
+
+const loadServiceModule = () => import('./ServiceModule');
+const ServiceModule = lazy(loadServiceModule);
+const prefetchServiceModule = () => { void loadServiceModule().catch(() => undefined); };
 
 type Look = { id: string; name: string; note: string; tone: string };
 type PreviewSource = 'camera' | 'photo';
@@ -691,7 +694,11 @@ export default function App() {
 
   if (activeServiceId) {
     const serviceModule = getSalonAgentModule(activeServiceId);
-    if (serviceModule) return <ServiceModule key={serviceModule.id} module={serviceModule} onBack={() => navigateToService(null)} />;
+    if (serviceModule) {
+      return <Suspense fallback={<main className="service-not-found" role="status" aria-live="polite"><h1>Memuat modul layanan…</h1><p>Menyiapkan konsultasi tanpa memuat model visual sebelum diperlukan.</p></main>}>
+        <ServiceModule key={serviceModule.id} module={serviceModule} onBack={() => navigateToService(null)} />
+      </Suspense>;
+    }
     return <main className="service-not-found"><h1>Modul layanan tidak ditemukan.</h1><button type="button" className="button button-outline" onClick={() => navigateToService(null)}>Kembali ke layanan</button></main>;
   }
 
@@ -819,7 +826,7 @@ export default function App() {
 
     <section className="salon-services-section" id="salon-services" aria-labelledby="salon-services-title">
       <div className="salon-services-heading"><div className="eyebrow"><span className="eyebrow-line"/> SALON SERVICE GUIDE</div><h2 id="salon-services-title" tabIndex={-1}>Kenali ragam layanan salon.</h2><p>Peta 14 kategori layanan yang umum dijumpai di berbagai pasar—bukan daftar wajib/komplet atau menu, harga, dan booking salon tertentu.</p></div>
-      <div className="salon-service-grid">{salonAgentModules.map(service => <a className="salon-service-card" key={service.id} href={`/?service=${service.id}`} aria-label={`Buka modul ${service.title}`} onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); navigateToService(service.id); }}><span className="service-number">{service.number}</span><strong>{service.title}</strong><span className="salon-service-examples">{service.examples}</span><span className="service-toggle" aria-hidden="true"><ArrowUpRight size={15}/></span><span className="salon-service-agent"><Sparkles size={12}/> {service.agentName}</span></a>)}</div>
+      <div className="salon-service-grid">{salonAgentModules.map(service => <a className="salon-service-card" key={service.id} href={`/?service=${service.id}`} aria-label={`Buka modul ${service.title}`} onPointerEnter={prefetchServiceModule} onFocus={prefetchServiceModule} onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); navigateToService(service.id); }}><span className="service-number">{service.number}</span><strong>{service.title}</strong><span className="salon-service-examples">{service.examples}</span><span className="service-toggle" aria-hidden="true"><ArrowUpRight size={15}/></span><span className="salon-service-agent"><Sparkles size={12}/> {service.agentName}</span></a>)}</div>
       <p className="salon-service-disclaimer"><ShieldCheck size={15}/> Cakupan salon berbeda menurut negara dan penyedia; tidak semua layanan tersedia di setiap tempat. Verifikasi harga, durasi, kualifikasi/izin, kebersihan alat, alergi, dan uji patch/strand langsung dengan salon. Tindakan medis atau estetika invasif tidak termasuk panduan ini.</p>
     </section>
 
