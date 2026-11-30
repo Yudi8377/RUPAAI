@@ -61,7 +61,7 @@ Batasan yang wajib terlihat pada pemasaran:
 
 ## Deployment Vercel melalui GitHub Actions
 
-Atas persetujuan pemilik, project Vercel Hobby `rupaai-commercial-preview` telah dibuat (project ID `prj_HCjNLOYinxxaHqxCfrr1YfLHU4HJ`) dan menerima deployment `READY` untuk commit `098eeaeb` dari branch aktif. URL: https://rupaai-commercial-preview-axpea3ts7-hobby-ed84.vercel.app. Deployment dibuat dengan target staging/preview; team deployment protection menunjukkan akses tidak publik, jadi pengguna mungkin perlu login Vercel. Tidak ada konfigurasi AI/Upstash, provider nyata, atau custom domain. Project belum terhubung otomatis ke GitHub, dan deployment tidak sama dengan rilis komersial.
+Atas persetujuan pemilik, project Vercel Hobby `rupaai-commercial-preview` telah dibuat (project ID `prj_HCjNLOYinxxaHqxCfrr1YfLHU4HJ`) dan menerima deployment staging/preview `READY` dari commit `386c173a`. URL: https://rupaai-commercial-preview-mwghsu39b-hobby-ed84.vercel.app. Deployment dibuat dengan target staging/preview; team deployment protection menunjukkan akses tidak publik, jadi pengguna mungkin perlu login Vercel. Tidak ada konfigurasi AI/Upstash, provider nyata, atau custom domain. Project belum terhubung otomatis ke GitHub, dan deployment tidak sama dengan rilis komersial.
 
 Workflow `.github/workflows/deploy-production.yml` hanya berjalan pada `main` atau manual dan menjalankan `vercel deploy --prod`. Jangan mengisi workflow produksi dengan ID project preview. Jika kelak owner menyetujui project produksi, gunakan project dan scope terpisah, lalu atur `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, dan secret `VERCEL_TOKEN` di GitHub repository settings. Jangan menyimpan token di file, commit, `.env.example`, atau variabel `VITE_*`.
 
