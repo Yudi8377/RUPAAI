@@ -6,7 +6,7 @@ Dokumen ini adalah daftar gerbang rilis yang harus ditutup dengan bukti. Status 
 
 **Status: prototipe/preview terbatas — bukan simulator potongan fotorealistis atau operasi salon.**
 
-**Arah yang sudah dikonfirmasi pemilik:** pengalaman Bahasa Indonesia + English untuk personal dan salon (fitur salon lebih tinggi), dengan target direktori Indonesia dan akhirnya internasional. Saat ini UI dan respons agen terutama berbahasa Indonesia; lokalisasi English dan pilihan bahasa respons belum tersedia. Akun/tiers/direktori juga belum diimplementasikan. Sumber data, hak komersial, verifikasi, harga, wilayah rilis, dan fitur berbayar masih harus diputuskan.
+**Arah yang sudah dikonfirmasi pemilik:** pengalaman Bahasa Indonesia + English untuk personal dan salon, tier salon berfitur lebih tinggi, serta direktori Indonesia-wide dengan cakupan awal yang jujur/parsial sebelum ekspansi internasional. Pemilik memilih strategi sumber data gabungan (salon opt-in + dataset/API berlisensi), semua kelompok fitur salon yang ditawarkan (profil/katalog; cabang/staf/portofolio; lead/analitik; booking/pembayaran), dan meminta rekomendasi harga. Saat ini UI dan respons agen terutama berbahasa Indonesia; lokalisasi English, akun/tiers/direktori, dan seluruh fitur bisnis tersebut belum diimplementasikan. Mitra/data berlisensi spesifik serta hak tertulis, operasi verifikasi, operator legal/support, dan harga numerik masih terbuka. Rekomendasi harga belum menjadi keputusan pemilik.
 
 Yang sudah ada:
 - Empat belas halaman modul layanan dengan kamera live, capture selfie, dan unggah foto sebagai tiga mode; kamera dimulai hanya setelah tindakan pengguna.
