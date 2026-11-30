@@ -755,7 +755,7 @@ export default function App() {
             <button type="button" className="button button-dark" onClick={capturePreview} disabled={sourceMode === 'camera' ? !cameraOn : (!photoLoaded || (photoStatus !== 'ready' && makeupStatus !== 'ready'))}><Download size={16}/> {sourceMode === 'photo' ? 'Simpan foto' : 'Simpan frame'}</button>
           </div>
           <input ref={photoInputRef} className="visually-hidden" type="file" tabIndex={-1} accept="image/jpeg,image/png,image/webp" aria-label="Pilih foto rambut untuk pratinjau" onChange={handlePhotoSelection}/>
-          <p className="camera-disclaimer"><CircleHelp size={14}/> Pilih warna rambut dari kamera atau foto lokal. Foto tidak diunggah; kartu potongan tetap berupa referensi dan belum mengubah bentuk rambut.</p>
+          <p className="camera-disclaimer"><CircleHelp size={14}/> Pilih warna rambut dari kamera atau foto lokal. Untuk mask lebih rapi, gunakan cahaya depan merata, pastikan rambut terlihat jelas, dan hindari backlight/sorot kuat. Foto tidak diunggah; kartu potongan tetap berupa referensi dan belum mengubah bentuk rambut.</p>
         </div>
 
         <div className="look-panel">

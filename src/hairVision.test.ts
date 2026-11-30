@@ -68,7 +68,9 @@ describe('hair-color canvas compositing', () => {
         getAsUint8Array: () => new Uint8Array([1, 0]),
       },
       confidenceMasks: [undefined, {
-        getAsFloat32Array: () => new Float32Array([0.9, 0.05]),
+        // Deliberately make the non-hair pixel's hair probability high; the
+        // category mask must still prevent recoloring it.
+        getAsFloat32Array: () => new Float32Array([0.9, 0.99]),
       }],
       close: vi.fn(),
     };
@@ -142,7 +144,7 @@ describe('hair-color canvas compositing', () => {
       width: 2,
       height: 1,
       categories: new Uint8Array([1, 0]),
-      confidences: new Float32Array([0.9, 0.05]),
+      confidences: new Float32Array([0.9, 0.99]),
     };
 
     vi.stubGlobal('ImageData', class {

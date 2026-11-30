@@ -17,9 +17,14 @@ export function calculateHairMaskAlphaByte(
   category: number,
   confidence?: number,
 ): number {
-  const target = confidence === undefined
-    ? (category === 1 ? MAX_OVERLAY_ALPHA : 0)
-    : smoothstep(MASK_LOW, MASK_HIGH, confidence) * MAX_OVERLAY_ALPHA;
+  // Confidence masks contain probabilities for every class. Do not let a high
+  // hair probability recolor skin/background when the segmenter's winning class
+  // says that pixel is not hair.
+  const target = category !== 1
+    ? 0
+    : confidence === undefined
+      ? MAX_OVERLAY_ALPHA
+      : smoothstep(MASK_LOW, MASK_HIGH, confidence) * MAX_OVERLAY_ALPHA;
   const alpha = previousAlpha === 0 && target > 0
     ? target
     : previousAlpha * (1 - TEMPORAL_BLEND) + target * TEMPORAL_BLEND;

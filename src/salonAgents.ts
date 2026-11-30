@@ -40,7 +40,7 @@ export const salonAgentModules: SalonAgentModule[] = [
     agentName: 'Rupa Colorist', agentRole: 'Agen konsultasi warna dan perawatan kimia rambut',
     options: ['Chocolate', 'Mocha', 'Copper', 'Honey blonde', 'Rose brown', 'Burgundy', 'Midnight blue'],
     previewKind: 'hair-color', cameraFacing: 'user', cameraTarget: 'Rambut',
-    simulationNote: 'Overlay warna memakai segmentasi rambut lokal jika model berhasil dimuat; hasil dipengaruhi pencahayaan dan bukan jaminan warna salon.',
+    simulationNote: 'Overlay warna memakai segmentasi rambut lokal jika model tersedia. Untuk mask lebih rapi, gunakan cahaya merata dari depan, pastikan rambut terlihat utuh, dan hindari backlight atau sorot yang terlalu kuat. Hasil tetap eksperimental dan bukan jaminan warna salon.',
     safetyNote: 'Tanyakan riwayat pewarnaan, uji alergi/patch, uji helai, dan kelayakan proses kimia kepada colorist.',
   },
   {

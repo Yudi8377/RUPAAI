@@ -7,8 +7,9 @@ describe('calculateHairMaskAlphaByte', () => {
     expect(calculateHairMaskAlphaByte(0.8, 0, 0.1)).toBe(Math.round(0.8 * 0.42 * 255));
   });
 
-  it('ignores categories in favor of the hair confidence score when available', () => {
-    expect(calculateHairMaskAlphaByte(0, 0, 1)).toBe(Math.round(0.84 * 255));
+  it('requires the hair category even when the hair confidence score is high', () => {
+    expect(calculateHairMaskAlphaByte(0, 0, 1)).toBe(0);
+    expect(calculateHairMaskAlphaByte(0, 1, 1)).toBe(Math.round(0.84 * 255));
     expect(calculateHairMaskAlphaByte(0, 1, 0)).toBe(0);
   });
 
